@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jogo da Memória - Unipar</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        /* --- ESTILOS GLOBAIS --- */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html, body {
+            height: 100%;
+            /* Garante que o corpo possa centralizar o totem */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #f0f2f5;
+        }
+
+        /* ========================================================== */
+        /* ============ ✨ NOVO WRAPPER DO TOTEM (1080x1920) ✨ ======== */
+        /* ========================================================== */
+
+        #masterTotemWrapper {
+            width: 1080px;
+            height: 1920px;
+            margin: 0 auto; /* Centraliza na tela */
+            position: relative; /* Base para os filhos absolutos */
+            overflow: hidden; /* Garante que nada saia */
+            /* Fundo de fallback, caso algo falhe */
+            background: linear-gradient(180deg, var(--red-uni), var(--red-uni-dark));
+            /* Sombra para simular o totem */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+        }
+
+
+        /* --- ANIMAÇÕES (Tela de Start e Contagem) --- */
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+            50% { transform: scale(1.03); box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4); }
+            100% { transform: scale(1); box-shadow: 0 4px 10px rgba(0, 0, 0, 0.3); }
+        }
+        @keyframes scaleIn {
+            from { opacity: 0; transform: scale(0.8); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        @keyframes scaleOut {
+            from { opacity: 1; transform: scale(1); }
+            to { opacity: 0; transform: scale(0.8); }
+        }
+        @keyframes textFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        @keyframes textFadeOut {
+            from { opacity: 1; }
+            to { opacity: 0; }
+        }
+        @keyframes goPop {
+            0% { opacity: 0; transform: scale(0.8); }
+            50% { opacity: 1; transform: scale(1.1); }
+            80% { transform: scale(0.95); }
+            100% { opacity: 1; transform: scale(1.0); }
+        }
+        @keyframes shake {
+            0% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            50% { transform: translateX(5px); }
+            75% { transform: translateX(-5px); }
+            100% { transform: translateX(0); }
+        }
+
+        /* ========================================================== */
+        /* ============ ✨ CSS DA TELA DE START (AJUSTADO) ✨ ======== */
+        /* ========================================================== */
+        
+        :root{
+         --red-uni:#b81c1c;
+         --red-uni-dark:#8f1818;
+         --white:#ffffff;
+         --red-logo: #C20D1A;
+        }
+
+        #startScreen { 
+            /* ✨ ALTERAÇÃO: Agora é absoluto e preenche o wrapper */
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%; 
+            /* margin:0 auto; / / REMOVIDO */
+            /* border-radius:0; / / REMOVIDO */
+            overflow:hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            /* background: #fafafa; / / REMOVIDO */
+            animation: fadeIn 0.6s ease-out;
+        }
+
+        #startScreen .screen{
+            width:100%;
+            /* max-width: 420px; / / REMOVIDO */
+            /* aspect-ratio: 9/16; / / REMOVIDO */
+            height: 100%; /* ✨ ALTERAÇÃO: Preenche a altura */
+            position:relative;
+            padding:4% 6%;
+            display:flex;
+            flex-direction:column;
+            align-items:center;
+            gap:10px;
+            background:linear-gradient(180deg,var(--red-uni),var(--red-uni-dark));
+            color:var(--white);
+            /* border-radius:18px; / / REMOVIDO */
+            /* box-shadow:0 12px 40px rgba(0,0,0,0.22); / / REMOVIDO */
+        }
+
+        #startScreen .screen::before{content:"";position:absolute;inset:0;opacity:0.04;background-image:url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="6" height="6"><rect width="6" height="6" fill="%23ffffff" fill-opacity="0.02"/></svg>');pointer-events:none}
+
+        #startScreen header{width:100%;z-index:5;display:flex;flex-direction:column;align-items:center;gap:8px}
+        
+        /* ✨ ALTERAÇÃO: Logo maior para o totem */
+        #startScreen .logo{width: 450px; height:auto;object-fit:contain}
+
+        /* ✨ ALTERAÇÃO: Fontes maiores para o totem */
+        #startScreen h1{
+            font-size: 5.5rem; /* Era clamp(...) */
+            line-height:1.1;
+            font-weight:800;
+            text-align:center;
+            margin-top: 2vh; 
+        }
+        #startScreen p.lead{
+            font-size: 2.5rem; /* Era clamp(...) */
+            text-align:center;
+            line-height:1.45;
+            max-width:92%
+        }
+
+        #startScreen .game-area{display:flex;align-items:center;justify-content:center;width:100%;padding:20px 0;z-index:6}
+        
+        /* ✨ ALTERAÇÃO: Grid maior para o totem */
+        #startScreen .row{
+            display:grid;
+            grid-template-columns:repeat(4,1fr);
+            gap: 30px; /* Era 14px */
+            width: 92%;
+            max-width: 800px; /* Era 360px */
+            align-items:center
+        }
+
+        /* ✨ ALTERAÇÃO: Cards maiores */
+        #startScreen .card{
+            width:100%;
+            aspect-ratio:1/1;
+            position:relative;
+            border-radius: 20px; /* Era 12px */
+            box-shadow:0 6px 14px rgba(0,0,0,0.2);
+            background:linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06));
+            color:var(--white);
+            font-size: 4rem; /* Era 28px */
+            font-weight:700;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            transition:transform .36s ease, box-shadow .36s ease;
+            cursor:pointer;
+            padding: 0;
+            min-width: 0;
+            max-width: none;
+            margin: 0;
+        }
+        #startScreen .card:hover{transform:translateY(-3px);box-shadow:0 10px 22px rgba(0,0,0,0.3)}
+
+        #startScreen .card--highlight{grid-column:2 / span 1;transform:translateY(-6px);width:120%;justify-self:center;background:var(--red-logo);border-radius:14px;box-shadow:0 18px 40px rgba(0,0,0,0.32)}
+        #startScreen .card--highlight img{width:78%;height:auto;object-fit:contain}
+
+        #startScreen .card--back{background:linear-gradient(180deg,rgba(255,255,255,0.12),rgba(255,255,255,0.06)); font-size: 4rem;} /* Era 26px */
+
+        #startScreen .cta{width:100%;display:flex;flex-direction:column;align-items:center;gap:12px;padding-bottom:6%;z-index:6}
+
+        /* ✨ ALTERAÇÃO: Botão maior para o totem */
+        #startScreen .btn{
+         background:var(--white);
+         color:var(--red-uni);
+         border:none;
+         padding: 30px 80px; /* Era 14px 48px */
+         border-radius: 20px; /* Era 14px */
+         font-weight:900;
+         font-size: 2.5rem; /* Era 20px */
+         cursor:pointer;
+         box-shadow:0 8px 20px rgba(0,0,0,0.25), inset 0 -3px 0 var(--red-uni);
+         transition:all 0.25s ease-in-out;
+         text-transform:uppercase;
+         letter-spacing:1px;
+         position:relative;
+         overflow:hidden;
+        }
+
+        #startScreen .btn::before{
+         content:"";
+         position:absolute;
+         top:0;left:-75%;
+         width:50%;height:100%;
+         background:linear-gradient(120deg,rgba(255,255,255,0.2) 0%,rgba(255,255,255,0.7) 50%,rgba(255,255,255,0.2) 100%);
+         transform:skewX(-20deg);
+         transition:left 0.6s ease;
+        }
+
+        #startScreen .btn:hover::before{left:125%;}
+        #startScreen .btn:hover{transform:translateY(-3px) scale(1.04);box-shadow:0 12px 28px rgba(0,0,0,0.3)}
+        #startScreen .btn:active{transform:scale(0.98)}
+
+        #startScreen .bg{position:absolute;left:0;right:0;bottom:0;height:44%;z-index:2;pointer-events:none}
+        #startScreen .bg .layer{fill:rgba(0,0,0,0.06)}
+        #startScreen .bg .layer-2{fill:rgba(0,0,0,0.10)}
+        #startScreen .bg .layer-3{fill:rgba(0,0,0,0.14)}
+        
+        /* Media query não é mais tão necessária, mas mantida por segurança */
+        @media (max-width:360px){ 
+            /* ... (Estes estilos não devem ser aplicados no totem de 1080px) ... */
+        }
+        /* ======================================================== */
+        /* ============ ✨ FIM CSS DA NOVA TELA DE START ✨ ============ */
+        /* ======================================================== */
+
+
+        /* --- ESTILOS DA CONTAGEM REGRESSIVA (AJUSTADO) --- */
+        .countdown-overlay {
+            /* ✨ ALTERAÇÃO: Agora é absoluto e preenche o wrapper */
+            position: absolute; 
+            top: 0; left: 0; 
+            width: 100%; 
+            height: 100%;
+            background-color: #B22222; 
+            display: none; /* Começa escondido */
+            justify-content: center;
+            align-items: center; 
+            z-index: 100; /* Fica acima da tela de start */
+            color: white; 
+            text-align: center;
+        }
+        .countdown-content {
+            font-family: 'Montserrat', sans-serif; font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+            position: relative;
+            width: 100%; height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+        }
+        .countdown-text {
+            font-size: 3rem; text-transform: uppercase;
+            font-weight: 700;
+            position: absolute;
+            opacity: 0;
+        }
+        .countdown-text.fade-in {
+            animation: textFadeIn 0.5s ease-out forwards;
+        }
+        .countdown-text.fade-out {
+            animation: textFadeOut 0.5s ease-out forwards;
+        }
+        .countdown-number {
+            font-size: 15rem; color: white;
+            font-weight: 900;
+            position: absolute;
+            opacity: 0;
+        }
+        .countdown-number.scale-in {
+            animation: scaleIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        .countdown-number.scale-out {
+            animation: scaleOut 0.3s cubic-bezier(0.6, -0.28, 0.735, 0.045) forwards;
+        }
+        .countdown-go {
+            font-size: 7rem; font-weight: 900; margin: 0;
+            display: none; text-transform: uppercase;
+        }
+        .countdown-go.pop {
+            animation: goPop 0.5s ease-out forwards;
+        }
+        .countdown-go.shake {
+            animation: shake 0.3s ease-in-out forwards;
+        }
+
+
+        /* ======================================================== */
+        /* ============ ✨ ESTILOS DO JOGO (AJUSTADO) ✨ ============ */
+        /* ======================================================== */
+
+        .totem-container {
+            /* ✨ ALTERAÇÃO: Agora é absoluto e preenche o wrapper */
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%;
+            height: 100%;
+            /* margin: 0 auto; / / REMOVIDO */
+            background: linear-gradient(180deg, var(--red-uni), var(--red-uni-dark));
+            color: var(--white);
+            display: flex; /* O JS vai alternar para 'flex' */
+            flex-direction: column;
+            font-family: Arial, sans-serif;
+        }
+        .game-header {
+            padding: 40px;
+            text-align: center;
+            border-bottom: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        .logo-principal {
+            max-width: 400px;
+            margin-bottom: 0; 
+        }
+        #timer-container {
+            font-size: 3.5rem;
+            font-weight: bold;
+            color: var(--white); 
+        }
+        #timer {
+            color: var(--white);
+        }
+        #game-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr); 
+            gap: 30px;
+            padding: 40px;
+            flex-grow: 1;
+            max-width: 960px;
+            margin: 0 auto;
+            align-content: start; 
+            justify-content: center;
+        }
+
+        /* Estilos das cartas DO JOGO */
+        #game-board .card {
+            aspect-ratio: 1 / 1;
+            perspective: 1000px;
+            cursor: pointer;
+            min-width: 180px;
+            max-width: 240px;
+            margin: 0 auto;
+            border-radius: 0; 
+            box-shadow: none;
+            padding: 0;
+            font-family: Arial, sans-serif;
+            color: inherit;
+            font-size: inherit;
+            background: none;
+            transition: none;
+        }
+        #game-board .card:hover {
+            transform: none; 
+            box-shadow: none;
+        }
+
+        .card-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s;
+            transform-style: preserve-3d;
+        }
+        .card.flipped .card-inner {
+            transform: rotateY(180deg);
+        }
+        .card-face {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 12px;
+            box-shadow: 0 6px 14px rgba(0, 0, 0, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .card-front {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.06));
+            color: var(--white);
+            font-size: 5rem;
+            font-weight: 700;
+            font-family: Inter, system-ui, sans-serif;
+        }
+        .card-front img {
+            width: 75%;
+        }
+
+        .card-back {
+            background-color: var(--red-logo); 
+            transform: rotateY(180deg);
+        }
+        .card-back img {
+            width: 80%;
+            height: 80%;
+            object-fit: contain;
+        }
+        .card.matched {
+            opacity: 0.6;
+            cursor: default;
+        }
+
+        /* --- TELAS DE POP-UP (MODAL) (AJUSTADO) --- */
+        .modal-overlay {
+            /* ✨ ALTERAÇÃO: Agora é absoluto e preenche o wrapper */
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000; /* Fica acima de tudo */
+            font-family: Arial, sans-serif;
+        }
+        .modal-content {
+            background: #ffffff;
+            padding: 60px;
+            border-radius: 20px;
+            text-align: center;
+            width: 90%;
+            max-width: 900px;
+        }
+        .modal-content h2 {
+            font-size: 4.5rem;
+            margin-bottom: 20px;
+            color: #c70219;
+        }
+        .modal-content p {
+            font-size: 2rem;
+            margin-bottom: 40px;
+            line-height: 1.5;
+        }
+        .btn-restart {
+            font-size: 2.2rem;
+            padding: 30px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: transform 0.2s;
+            font-family: Arial, sans-serif;
+        }
+        .btn-restart:active {
+            transform: scale(0.98);
+        }
+        .btn-restart {
+            background-color: #c70219;
+            color: white;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="masterTotemWrapper">
+
+        <div class="screen-wrap" id="startScreen" role="region" aria-label="Tela inicial do jogo da memória">
+            <div class="screen">
+        
+             <svg class="bg" viewBox="0 0 1080 480" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <g class="layer" opacity="0.22">
+                <rect x="20" y="260" width="120" height="220" rx="3"/>
+                <rect x="160" y="240" width="140" height="240" rx="3"/>
+                <rect x="340" y="260" width="180" height="220" rx="3"/>
+                <rect x="540" y="200" width="200" height="280" rx="3"/>
+                <rect x="760" y="250" width="140" height="230" rx="3"/>
+                <rect x="920" y="280" width="100" height="200" rx="3"/>
+              </g>
+              <g class="layer-2" opacity="0.36">
+                <rect x="60" y="320" width="140" height="160" rx="3"/>
+                <rect x="260" y="300" width="120" height="200" rx="3"/>
+                <rect x="420" y="340" width="120" height="160" rx="3"/>
+                <rect x="680" y="300" width="140" height="200" rx="3"/>
+              </g>
+              <g class="layer-3" opacity="0.52">
+                <rect x="20" y="360" width="100" height="120" rx="3"/>
+                <rect x="140" y="360" width="120" height="120" rx="3"/>
+                <rect x="360" y="380" width="120" height="100" rx="3"/>
+                <rect x="540" y="360" width="140" height="120" rx="3"/>
+                <rect x="760" y="380" width="100" height="100" rx="3"/>
+              </g>
+             </svg>
+        
+             <header>
+              <img class="logo" src="logos/img/logobranca.png" alt="Unipar" />
+             </header>
+        
+             <h1>Desafie sua memória!</h1>
+             <p class="lead">Jogue o nosso Jogo da Memória e concorra a <strong>brindes incríveis</strong>!</p>
+        
+             <div class="game-area">
+              <div class="row" role="list" aria-label="Cartas do jogo">
+                <div class="card card--back" role="listitem" aria-label="Carta virada para baixo">?</div>
+                <div class="card card--highlight" role="listitem" aria-label="Carta com logo da Unipar" ><img src="logos/img/logo.png" alt="Unipar"/></div>
+                <div class="card card--back" role="listitem" aria-label="Carta virada para baixo">?</div>
+                <div class="card card--back" role="listitem" aria-label="Carta virada para baixo">?</div>
+              </div>
+             </div>
+        
+             <div class="cta">
+              <button class="btn" id="playBtn">JOGAR</button>
+             </div>
+        
+            </div>
+        </div>
+
+        <div class="countdown-overlay" id="countdownOverlay">
+            <div class="countdown-content">
+                <p class="countdown-text" id="countdownText"></p>
+                <span class="countdown-number" id="countdownNumber"></span>
+                <p class="countdown-go" id="countdownGo"></p>
+            </div>
+        </div>
+
+        <div class="totem-container" id="totemContainer" style="display: none;"> 
+            <header class="game-header">
+                <img src="logos/img/logobranca.png" alt="Logo Unipar" class="logo-principal">
+                <div id="timer-container">
+                    Tempo: <span id="timer">120</span>s
+                </div>
+            </header>
+            <main id="game-board">
+                </main>
+        </div>
+
+        <div id="win-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h2>Parabéns!</h2>
+                <p>Você encontrou todos os pares. Avise o monitor para retirar seu brinde!</p>
+                <button id="restart-button" class="btn-restart">Jogar Novamente</button>
+            </div>
+        </div>
+        <div id="lose-modal" class="modal-overlay">
+            <div class="modal-content">
+                <h2>Tempo Esgotado!</h2>
+                <p>Infelizmente o tempo acabou. Mas não se preocupe, você pode tentar novamente!</p>
+                <button id="restart-button-lose" class="btn-restart">Tentar Novamente</button>
+            </div>
+        </div>
+
+    </div> <audio id="match-sound" src="sons/acerto.mp3" preload="auto"></audio>
+    <audio id="background-music" src="sons/musica_alegre.mp3" loop preload="auto"></audio>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            // --- VARIÁVEIS DA TELA DE START E CONTAGEM ---
+            const startButton = document.getElementById('playBtn'); 
+            const startScreen = document.getElementById('startScreen');
+            const countdownOverlay = document.getElementById('countdownOverlay');
+            const countdownText = document.getElementById('countdownText');
+            const countdownNumber = document.getElementById('countdownNumber');
+            const countdownGo = document.getElementById('countdownGo');
+
+            // --- VARIÁVEIS DO JOGO (TOTEM) ---
+            const totemContainer = document.getElementById('totemContainer');
+            const gameBoard = document.getElementById('game-board');
+            const timerElement = document.getElementById('timer');
+            const winModal = document.getElementById('win-modal');
+            const loseModal = document.getElementById('lose-modal');
+            const restartButton = document.getElementById('restart-button');
+            const restartButtonLose = document.getElementById('restart-button-lose');
+
+            // --- VARIÁVEIS DE ÁUDIO ---
+            const matchSound = document.getElementById('match-sound');
+            const backgroundMusic = document.getElementById('background-music');
+
+            // ==========================================================
+            // ============ ✨ CONFIGURAÇÃO DE VOLUME ✨ =============
+            // ==========================================================
+            backgroundMusic.volume = 0.3; 
+            // ==========================================================
+
+            const logoArray = [
+                'logo.png',
+                'pilar.png',
+                'sales.png',
+                'frase.png',
+                'sofia.png',
+                'boavista.png',
+                'neo.png',
+                'pqtorres.png'
+            ];
+            
+            // --- Variáveis de estado do Jogo ---
+            let flippedCards = [];
+            let matchedPairs = 0;
+            let lockBoard = false;
+            let timerInterval;
+            let timeLeft = 120; // Tempo inicial em segundos
+
+            
+            // --- FUNÇÕES DA TELA DE START E CONTAGEM ---
+
+            startButton.addEventListener('click', function() {
+                this.disabled = true;
+                this.textContent = 'CARREGANDO...';
+                
+                setTimeout(() => {
+                    startCountdown(); 
+                    
+                    this.disabled = false;
+                    this.textContent = 'JOGAR';
+                }, 800); 
+            });
+
+            
+            function resetAnimations(el) {
+                el.classList.remove('scale-in', 'scale-out', 'fade-in', 'fade-out', 'pop', 'shake');
+            }
+
+            function startCountdown() {
+                countdownOverlay.style.display = 'flex';
+                
+                resetAnimations(countdownText);
+                resetAnimations(countdownNumber);
+                resetAnimations(countdownGo);
+                countdownGo.style.display = 'none';
+                countdownNumber.style.display = 'block';
+                countdownText.innerHTML = "PREPARE-SE";
+
+                setTimeout(() => {
+                    countdownText.classList.add('fade-in');
+                }, 0);
+
+                setTimeout(() => {
+                    countdownText.classList.add('fade-out');
+                }, 1000);
+
+                setTimeout(() => {
+                    countdownNumber.innerHTML = "3";
+                    countdownNumber.classList.add('scale-in');
+                }, 1200);
+
+                setTimeout(() => {
+                    countdownNumber.classList.remove('scale-in');
+                    countdownNumber.classList.add('scale-out');
+                }, 2200);
+
+                setTimeout(() => {
+                    countdownNumber.innerHTML = "2";
+                    countdownNumber.classList.remove('scale-out');
+                    countdownNumber.classList.add('scale-in');
+                }, 2500);
+                
+                setTimeout(() => {
+                    countdownNumber.classList.remove('scale-in');
+                    countdownNumber.classList.add('scale-out');
+                }, 3500);
+
+                setTimeout(() => {
+                    countdownNumber.innerHTML = "1";
+                    countdownNumber.classList.remove('scale-out');
+                    countdownNumber.classList.add('scale-in');
+                }, 3800);
+                
+                setTimeout(() => {
+                    countdownNumber.classList.remove('scale-in');
+                    countdownNumber.classList.add('scale-out');
+                }, 4800);
+
+                setTimeout(() => {
+                    countdownNumber.style.display = 'none';
+                    countdownGo.style.display = 'block';
+                    countdownGo.innerHTML = "GO! 🏁";
+                    countdownGo.classList.add('pop');
+                    countdownGo.classList.add('shake');
+                }, 5000);
+
+                setTimeout(() => {
+                    countdownOverlay.style.display = 'none';
+                    startScreen.style.display = 'none';
+                    totemContainer.style.display = 'flex';
+                    startGame(); 
+                }, 6000);
+            }
+
+            // --- FUNÇÕES DO JOGO (TOTEM) ---
+
+            function shuffle(array) {
+                array.sort(() => 0.5 - Math.random());
+            }
+
+            function createBoard() {
+                gameBoard.innerHTML = '';
+                matchedPairs = 0;
+                flippedCards = [];
+                lockBoard = false;
+                
+                const gameCards = [...logoArray, ...logoArray]; 
+                shuffle(gameCards); 
+
+                gameCards.forEach(logoName => {
+                    const card = document.createElement('div');
+                    card.classList.add('card');
+                    card.dataset.logoName = logoName; 
+
+                    card.innerHTML = `
+                        <div class="card-inner">
+                            <div class="card-face card-front">
+                                ?
+                            </div>
+                            <div class="card-face card-back">
+                                <img src="logos/img/${logoName}" alt="Logo Empreendimento ${logoName}">
+                            </div>
+                        </div>
+                    `;
+
+                    card.addEventListener('click', flipCard); 
+                    gameBoard.appendChild(card);
+                });
+            }
+
+            function startTimer() {
+                timeLeft = 60; // Reseta o tempo
+                timerElement.textContent = timeLeft;
+                
+                clearInterval(timerInterval); 
+
+                timerInterval = setInterval(() => {
+                    timeLeft--;
+                    timerElement.textContent = timeLeft;
+
+                    if (timeLeft <= 0) {
+                        clearInterval(timerInterval);
+                        showLoseModal();
+                        
+                        if (backgroundMusic) {
+                            backgroundMusic.pause();
+                            backgroundMusic.currentTime = 0;
+                        }
+                    }
+                }, 1000);
+                
+                if (backgroundMusic) {
+                    backgroundMusic.currentTime = 0; 
+                    backgroundMusic.play().catch(e => console.error("Erro ao tocar a música de fundo:", e));
+                }
+            }
+
+            function flipCard(event) {
+                const clickedCard = event.currentTarget;
+                
+                if (lockBoard || clickedCard.classList.contains('flipped') || clickedCard.classList.contains('matched')) {
+                    return;
+                }
+
+                clickedCard.classList.add('flipped'); 
+                flippedCards.push(clickedCard);
+
+                if (flippedCards.length === 2) {
+                    lockBoard = true; 
+                    checkForMatch();
+                }
+            }
+
+            function checkForMatch() {
+                const [card1, card2] = flippedCards;
+                const isMatch = card1.dataset.logoName === card2.dataset.logoName;
+                
+                if (isMatch) {
+                    disableCards(card1, card2); 
+                } else {
+                    unflipCards(card1, card2); 
+                }
+            }
+
+            function disableCards(card1, card2) {
+                
+                if (matchSound) {
+                    matchSound.currentTime = 0; 
+                    matchSound.play().catch(e => console.error("Erro ao tocar o som:", e)); 
+                }
+
+                card1.classList.add('matched');
+                card2.classList.add('matched');
+                
+                matchedPairs++;
+                resetBoardState(); 
+
+                if (matchedPairs === logoArray.length) {
+                    clearInterval(timerInterval); 
+                    setTimeout(showWinModal, 500); 
+                    
+                    if (backgroundMusic) {
+                        backgroundMusic.pause();
+                    }
+                }
+            }
+
+            function unflipCards(card1, card2) {
+                setTimeout(() => {
+                    card1.classList.remove('flipped');
+                    card2.classList.remove('flipped');
+                    resetBoardState(); 
+                }, 1200); 
+            }
+
+            function resetBoardState() {
+                flippedCards = [];
+                lockBoard = false;
+            }
+
+            function showWinModal() {
+                winModal.style.display = 'flex';
+            }
+
+            function showLoseModal() {
+                loseModal.style.display = 'flex';
+            }
+
+            function hideModals() {
+                winModal.style.display = 'none';
+                loseModal.style.display = 'none';
+            }
+
+            function startGame() {
+                hideModals();
+                createBoard();
+                startTimer();
+            }
+
+            function resetToStartScreen() {
+                hideModals();
+                totemContainer.style.display = 'none';
+                startScreen.style.display = 'flex'; // Mostra a tela de start
+                clearInterval(timerInterval);
+                timerElement.textContent = 120; 
+                
+                if (backgroundMusic) {
+                    backgroundMusic.pause();
+                    backgroundMusic.currentTime = 0;
+                }
+            }
+
+            restartButton.addEventListener('click', resetToStartScreen);
+            restartButtonLose.addEventListener('click', resetToStartScreen);
+            
+        });
+    </script>
+</body>
+</html>
